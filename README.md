@@ -95,3 +95,5 @@ ssh root@10.0.0.x sysupgrade -n -v /tmp/fw.bin    # -n 不保留原厂配置
 - [soapmancn](https://github.com/openwrt/openwrt/pull/24596) — TR3600 初始移植
 - [Ylarod](https://github.com/openwrt/openwrt/pull/24596#issuecomment) — 真机测试与硬件描述修正
 - Cudy — GPL 源码包与过渡固件
+
+For the USB3 cold-boot diagnostic branch, see [the A/B build notes](usb3-rfc/README.md).

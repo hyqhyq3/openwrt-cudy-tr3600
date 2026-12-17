@@ -1,0 +1,40 @@
+Subject: [PATCH RFC] phy: mediatek: preserve valid USB3 efuse autoload
+
+Based on Alexmona's RFC and Cudy GPL patch 999-2613. Limit this
+diagnostic variant to USB3 PHYs that explicitly declare auto_load_valid.
+Do not change the existing software path for USB2, PCIe, an unset bit
+or an unavailable optional cell. Respect provider probe deferral.
+
+Link: https://github.com/hyqhyq3/openwrt-cudy-tr3600/issues/1#issuecomment-7800094532
+
+--- a/drivers/phy/mediatek/phy-mtk-tphy.c
++++ b/drivers/phy/mediatek/phy-mtk-tphy.c
+@@ -1290,10 +1290,28 @@
+ 	/* software efuse is optional */
+ 	instance->efuse_sw_en = device_property_read_bool(dev, "nvmem-cells");
+ 	if (!instance->efuse_sw_en)
+ 		return 0;
+ 
++	/* A valid USB3 efuse leaves hardware auto-load in control. */
++	if (instance->type == PHY_TYPE_USB3 &&
++	    device_property_read_bool(dev, "auto_load_valid")) {
++		u32 valid;
++
++		ret = nvmem_cell_read_variable_le_u32(dev, "auto_load_valid",
++						      &valid);
++		if (ret == -EPROBE_DEFER)
++			return ret;
++		if (!ret && valid == 1) {
++			instance->efuse_sw_en = 0;
++			dev_dbg(dev, "preserving USB3 hardware efuse auto-load\n");
++			return 0;
++		}
++		if (ret)
++			dev_dbg(dev, "USB3 auto-load validity unavailable: %d\n", ret);
++	}
++
+ 	switch (instance->type) {
+ 	case PHY_TYPE_USB2:
+ 		ret = nvmem_cell_read_variable_le_u32(dev, "intr", &instance->efuse_intr);
+ 		if (ret) {
+ 			dev_err(dev, "fail to get u2 intr efuse, %d\n", ret);
